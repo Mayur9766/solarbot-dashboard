@@ -49,8 +49,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      padding: 16px 20px;
-      background: rgba(17, 24, 39, 0.9);
+      padding: 14px 20px;
+      background: rgba(17, 24, 39, 0.92);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       margin-bottom: 16px;
@@ -58,18 +58,27 @@
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-mark {
-      width: 40px;
-      height: 40px;
+    .logo-frame {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: -0.04em;
-      color: #06131f;
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.35);
+      padding: 6px 12px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+    .logo-frame img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 34px;
+      background: var(--border);
     }
     .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
@@ -404,6 +413,7 @@
       .broker-bar, .action-row { grid-template-columns: 1fr; }
       .sched-row { grid-template-columns: 1fr auto 1fr; }
       .sched-row button { grid-column: span 3; }
+      .brand-divider { display: none; }
     }
   </style>
 </head>
@@ -411,7 +421,10 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">SB</div>
+        <div class="logo-frame">
+          <img src="bhaumya-logo.png" alt="Bhaumya — Farming Made Easy">
+        </div>
+        <div class="brand-divider"></div>
         <div>
           <h1>SolarBot 2.5m Cloud Control</h1>
           <p>ESP32-S3-N16R8 &bull; EMQX Serverless TLS/WSS &bull; Device: <strong>solarbot-25m-01</strong></p>
