@@ -694,19 +694,6 @@
       el("log").textContent = `[${ts}] ${msg}\n` + el("log").textContent;
     };
 
-    function getClientId() {
-      const key = "solarbot-mqtt-client-id";
-      let cid = sessionStorage.getItem(key);
-      if (!cid) {
-        const rand = (window.crypto && crypto.randomUUID)
-          ? crypto.randomUUID().slice(0, 8)
-          : Math.random().toString(16).slice(2, 10);
-        cid = `solarbot-web-${rand}`;
-        sessionStorage.setItem(key, cid);
-      }
-      return cid;
-    }
-
     function applyTheme(theme) {
       const isLight = theme === "light";
       document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
@@ -750,21 +737,19 @@
       const url = el("url").value.trim();
       const username = el("user").value.trim();
       const password = el("pass").value;
-      const clientId = getClientId();
 
-      log(`Connecting to ${url} as ${clientId}...`);
+      log(`Connecting to ${url} as solarbot-phone-01...`);
       client = mqtt.connect(url, {
-        clientId,
+        clientId: "solarbot-phone-01",
         username,
         password,
         clean: true,
-        keepAlive: 45,
-        reconnectPeriod: 5000
+        reconnectPeriod: 4000
       });
 
       client.on("connect", () => {
         setStatus(true);
-        log(`MQTT connected (${clientId}).`);
+        log("MQTT connected.");
         client.subscribe([base + "/telemetry", base + "/history"], { qos: 1 }, err => {
           if (err) log("Subscribe error: " + err.message);
         });
