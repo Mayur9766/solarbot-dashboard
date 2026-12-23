@@ -33,6 +33,9 @@
       --red-text: #fca5a5;
       --blue-soft: rgba(56, 189, 248, 0.14);
       --blue-text: #7dd3fc;
+      --chev-fwd: rgba(56, 189, 248, 0.9);
+      --chev-rev: rgba(168, 85, 247, 0.9);
+      --chev-shadow: none;
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
       --radius: 14px;
     }
@@ -59,6 +62,9 @@
       --red-text: #b91c1c;
       --blue-soft: rgba(2, 132, 199, 0.12);
       --blue-text: #0369a1;
+      --chev-fwd: #0369a1;
+      --chev-rev: #6d28d9;
+      --chev-shadow: 0 0 1px rgba(255, 255, 255, 0.92);
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
     }
 
@@ -359,8 +365,16 @@
       pointer-events: none;
       user-select: none;
     }
-    .rail-chevrons.fwd { color: rgba(56, 189, 248, 0.9); animation: chevFwd 1s linear infinite; }
-    .rail-chevrons.rev { color: rgba(168, 85, 247, 0.9); animation: chevRev 1s linear infinite; }
+    .rail-chevrons.fwd {
+      color: var(--chev-fwd);
+      text-shadow: var(--chev-shadow);
+      animation: chevFwd 1s linear infinite;
+    }
+    .rail-chevrons.rev {
+      color: var(--chev-rev);
+      text-shadow: var(--chev-shadow);
+      animation: chevRev 1s linear infinite;
+    }
     @keyframes chevFwd { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
     @keyframes chevRev { from { transform: translateX(10px); } to { transform: translateX(-10px); } }
 
