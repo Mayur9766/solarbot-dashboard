@@ -494,7 +494,6 @@
       <div class="topbar-right">
         <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" type="button" title="Toggle Light / Dark theme">🌙 Dark</button>
         <span class="pill" id="schedBadge">Schedule: OFF</span>
-        <span class="pill" id="uptimeBadge">Uptime: -- s</span>
         <span class="pill err" id="espPill" title="ESP32-S3 telemetry presence"><span class="dot"></span>ESP32: Offline</span>
         <span class="pill" id="st"><span class="dot"></span>Disconnected</span>
       </div>
@@ -912,7 +911,6 @@
           el("v").textContent = (d.v !== undefined ? `${d.v} V` : "-- V");
           el("t").textContent = (d.temp_c !== undefined && d.temp_c > -100 ? `${d.temp_c} °C` : "-- °C");
           el("cycles").textContent = d.cycles ?? 0;
-          el("uptimeBadge").textContent = `Uptime: ${d.uptime_s !== undefined ? d.uptime_s + " s" : "-- s"}`;
 
           el("dock").textContent = d.dock_open ? "HIT / OPEN" : "OK / CLOSED";
           el("dockCard").className = "kpi " + (d.dock_open ? "hit" : "ok");
