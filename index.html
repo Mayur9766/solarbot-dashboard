@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -492,7 +492,7 @@
         </div>
       </div>
       <div class="topbar-right">
-        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" type="button" title="Toggle Light / Dark theme">☀️ Light</button>
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" type="button" title="Toggle Light / Dark theme">🌙 Dark</button>
         <span class="pill" id="schedBadge">Schedule: OFF</span>
         <span class="pill" id="uptimeBadge">Uptime: -- s</span>
         <span class="pill err" id="espPill" title="ESP32-S3 telemetry presence"><span class="dot"></span>ESP32: Offline</span>
@@ -973,7 +973,7 @@
     setInterval(refreshEspPresence, 1000);
 
     window.addEventListener("DOMContentLoaded", () => {
-      applyTheme(localStorage.getItem("solarbot-theme") || "dark");
+      applyTheme(localStorage.getItem("solarbot-theme") || "light");
       refreshEspPresence();
       if (el("url").value.trim() && el("user").value.trim() && el("pass").value) {
         connectMqtt();
