@@ -33,9 +33,6 @@
       --red-text: #fca5a5;
       --blue-soft: rgba(56, 189, 248, 0.14);
       --blue-text: #7dd3fc;
-      --chev-fwd: rgba(56, 189, 248, 0.9);
-      --chev-rev: rgba(168, 85, 247, 0.9);
-      --chev-shadow: none;
       --shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
       --radius: 14px;
     }
@@ -62,9 +59,6 @@
       --red-text: #b91c1c;
       --blue-soft: rgba(2, 132, 199, 0.12);
       --blue-text: #0369a1;
-      --chev-fwd: #0369a1;
-      --chev-rev: #6d28d9;
-      --chev-shadow: 0 0 1px rgba(255, 255, 255, 0.92);
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
     }
 
@@ -365,16 +359,8 @@
       pointer-events: none;
       user-select: none;
     }
-    .rail-chevrons.fwd {
-      color: var(--chev-fwd);
-      text-shadow: var(--chev-shadow);
-      animation: chevFwd 1s linear infinite;
-    }
-    .rail-chevrons.rev {
-      color: var(--chev-rev);
-      text-shadow: var(--chev-shadow);
-      animation: chevRev 1s linear infinite;
-    }
+    .rail-chevrons.fwd { color: rgba(56, 189, 248, 0.9); animation: chevFwd 1s linear infinite; }
+    .rail-chevrons.rev { color: rgba(168, 85, 247, 0.9); animation: chevRev 1s linear infinite; }
     @keyframes chevFwd { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
     @keyframes chevRev { from { transform: translateX(10px); } to { transform: translateX(-10px); } }
 
@@ -708,6 +694,19 @@
       el("log").textContent = `[${ts}] ${msg}\n` + el("log").textContent;
     };
 
+    function getClientId() {
+      const key = "solarbot-mqtt-client-id";
+      let cid = sessionStorage.getItem(key);
+      if (!cid) {
+        const rand = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID().slice(0, 8)
+          : Math.random().toString(16).slice(2, 10);
+        cid = `solarbot-web-${rand}`;
+        sessionStorage.setItem(key, cid);
+      }
+      return cid;
+    }
+
     function applyTheme(theme) {
       const isLight = theme === "light";
       document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
@@ -751,19 +750,21 @@
       const url = el("url").value.trim();
       const username = el("user").value.trim();
       const password = el("pass").value;
+      const clientId = getClientId();
 
-      log(`Connecting to ${url} as solarbot-phone-01...`);
+      log(`Connecting to ${url} as ${clientId}...`);
       client = mqtt.connect(url, {
-        clientId: "solarbot-phone-01",
+        clientId,
         username,
         password,
         clean: true,
-        reconnectPeriod: 4000
+        keepAlive: 45,
+        reconnectPeriod: 5000
       });
 
       client.on("connect", () => {
         setStatus(true);
-        log("MQTT connected.");
+        log(`MQTT connected (${clientId}).`);
         client.subscribe([base + "/telemetry", base + "/history"], { qos: 1 }, err => {
           if (err) log("Subscribe error: " + err.message);
         });
