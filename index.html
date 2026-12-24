@@ -701,9 +701,9 @@
 
       <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
         <div class="kpi"><div class="k">Completed Cycles</div><div class="v" id="repCycles">0</div><div class="hint" id="repRangeLbl">Today</div></div>
-        <div class="kpi"><div class="k">Avg Duration</div><div class="v" id="repDur">-- s</div><div class="hint">Per cleaning run</div></div>
+        <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- s</div><div class="hint">Sum of completed runs</div></div>
         <div class="kpi"><div class="k">Min Voltage</div><div class="v" id="repMinV">-- V</div><div class="hint">Lowest recorded</div></div>
-        <div class="kpi"><div class="k">Peak Temp</div><div class="v" id="repMaxT">-- °C</div><div class="hint">Highest recorded</div></div>
+        <div class="kpi"><div class="k">Peak Temp (Day)</div><div class="v" id="repMaxT">-- °C</div><div class="hint" id="repSunHint">Daylight 06–19h IST</div></div>
       </div>
 
       <div style="overflow:auto;max-height:260px;border:1px solid var(--border);border-radius:10px">
@@ -773,7 +773,7 @@
         return;
       }
       const ageS = Math.floor((Date.now() - lastEspTelemMs) / 1000);
-      if (ageS <= 20) {
+      if (ageS <= 90) {
         setEspStatus("ok", "ESP32: Online");
       } else {
         setEspStatus("err", "ESP32: Offline");
@@ -1022,11 +1022,54 @@
       }).format(d);
     }
 
+    function parseHourIst(timeStr) {
+      const m = String(timeStr || "").trim().match(/^(\d{1,2}):/);
+      return m ? Number(m[1]) : -1;
+    }
+
+    function fetchRowsViaJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = "__solarbotCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("JSONP timeout"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("JSONP script load failed"));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
     async function loadReportData() {
       el("repStatus").textContent = "Loading...";
       try {
-        const res = await fetch(SHEET_API_URL);
-        const data = await res.json();
+        let data;
+        try {
+          const sep = SHEET_API_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${SHEET_API_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        } catch {
+          data = await fetchRowsViaJsonp(SHEET_API_URL);
+        }
         reportRows = Array.isArray(data.rows) ? data.rows : [];
         el("repStatus").textContent = `Updated ${new Date().toLocaleTimeString()} (${reportRows.length} rows)`;
         renderReport();
@@ -1065,14 +1108,32 @@
       el("repRangeLbl").textContent = lblMap[reportRange] || "";
 
       const completed = filtered.filter(r => String(r.Reason).toLowerCase() === "cycle_complete");
-      const durs = completed.map(r => Number(r.Duration_s)).filter(n => !isNaN(n) && n > 0);
-      const mins = filtered.map(r => Number(r.Min_V)).filter(n => !isNaN(n) && n > 0);
-      const maxs = filtered.map(r => Number(r.Max_T)).filter(n => !isNaN(n) && n > -100);
+      const durs = completed.map(r => Number(r.Duration_s)).filter(n => Number.isFinite(n) && n > 0);
+      const mins = filtered.map(r => Number(r.Min_V)).filter(n => Number.isFinite(n) && n > 0);
+
+      // 24/7 guard: exclude 0 / invalid temps, and prioritize daylight hours (06:00-18:59 IST)
+      const validTempRows = filtered
+        .map(r => ({ t: Number(r.Max_T), hr: parseHourIst(r.Time_IST) }))
+        .filter(x => Number.isFinite(x.t) && x.t > -100 && x.t !== 0);
+      const daylightTemps = validTempRows.filter(x => x.hr >= 6 && x.hr < 19).map(x => x.t);
+      const solarPool = daylightTemps.length ? daylightTemps : validTempRows.map(x => x.t);
+      const middayTemps = validTempRows.filter(x => x.hr >= 10 && x.hr < 16).map(x => x.t);
+      const sunCheckT = middayTemps.length ? Math.max(...middayTemps) : (solarPool.length ? Math.max(...solarPool) : null);
 
       el("repCycles").textContent = completed.length;
-      el("repDur").textContent = durs.length ? (durs.reduce((a, b) => a + b, 0) / durs.length).toFixed(1) + " s" : "-- s";
+      el("repDur").textContent = durs.length ? durs.reduce((a, b) => a + b, 0).toFixed(1) + " s" : "-- s";
       el("repMinV").textContent = mins.length ? Math.min(...mins).toFixed(2) + " V" : "-- V";
-      el("repMaxT").textContent = maxs.length ? Math.max(...maxs).toFixed(1) + " °C" : "-- °C";
+      el("repMaxT").textContent = solarPool.length ? Math.max(...solarPool).toFixed(1) + " °C" : "-- °C";
+
+      if (sunCheckT === null) {
+        el("repSunHint").textContent = "No non-zero temp data";
+      } else if (sunCheckT >= 40) {
+        el("repSunHint").textContent = `Strong sun peak (${sunCheckT.toFixed(1)} °C midday)`;
+      } else if (sunCheckT >= 32) {
+        el("repSunHint").textContent = `Partial / cloudy sun (${sunCheckT.toFixed(1)} °C midday)`;
+      } else {
+        el("repSunHint").textContent = `Low sun / overcast (${sunCheckT.toFixed(1)} °C midday)`;
+      }
 
       const tbody = el("repBody");
       if (!filtered.length) {
