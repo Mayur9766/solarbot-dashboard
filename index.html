@@ -700,9 +700,10 @@
         <button onclick="loadReportData()">Refresh</button>
       </div>
 
-      <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+      <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:14px">
         <div class="kpi"><div class="k">Completed Cycles</div><div class="v" id="repCycles">0</div><div class="hint" id="repRangeLbl">Today</div></div>
         <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- min</div><div class="hint">Sum of completed runs</div></div>
+        <div class="kpi"><div class="k">Total Distance</div><div class="v" id="repDist">-- m</div><div class="hint" id="repDistHint">Ø55 mm wheel est.</div></div>
         <div class="kpi"><div class="k">Min Voltage</div><div class="v" id="repMinV">-- V</div><div class="hint">Lowest recorded</div></div>
         <div class="kpi"><div class="k">Peak Temp (Day)</div><div class="v" id="repMaxT">-- °C</div><div class="hint" id="repSunHint">Daylight 06–19h IST</div></div>
       </div>
@@ -730,6 +731,9 @@
 
   <script>
     const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwLMRldbtJFXCAG-LhmM4esey3K2bLQ0vNZEWVdX_3sl9s3P9L4s1iT3RBm58nf8Ioo/exec";
+    const WHEEL_DIAMETER_M = 0.055; // 55 mm wheel diameter
+    const WHEEL_CIRCUMFERENCE_M = Math.PI * WHEEL_DIAMETER_M;
+    const ROBOT_SPEED_MPS = 0.15; // Calibrate to your measured rail travel speed (m/s)
     let reportRows = [];
     let reportRange = "today";
 
@@ -1142,8 +1146,18 @@
         ? Math.max(...middayTemps)
         : (solarPool.length ? Math.max(...solarPool) : null);
 
+      const totalDurS = durs.reduce((a, b) => a + b, 0);
+      const distM = totalDurS * ROBOT_SPEED_MPS;
+      const wheelRevs = distM / WHEEL_CIRCUMFERENCE_M;
+
       el("repCycles").textContent = completed.length;
-      el("repDur").textContent = durs.length ? (durs.reduce((a, b) => a + b, 0) / 60).toFixed(1) + " min" : "-- min";
+      el("repDur").textContent = durs.length ? (totalDurS / 60).toFixed(1) + " min" : "-- min";
+      el("repDist").textContent = durs.length
+        ? (distM >= 1000 ? (distM / 1000).toFixed(2) + " km" : distM.toFixed(1) + " m")
+        : "-- m";
+      el("repDistHint").textContent = durs.length
+        ? `Ø55 mm • ${Math.round(wheelRevs)} rev @ ${ROBOT_SPEED_MPS} m/s`
+        : "Ø55 mm wheel est.";
       el("repMinV").textContent = mins.length ? Math.min(...mins).toFixed(2) + " V" : "-- V";
       el("repMaxT").textContent = solarPool.length ? Math.max(...solarPool).toFixed(1) + " °C" : "-- °C";
 
