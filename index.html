@@ -3,1167 +3,167 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Cleaning Robot Dashboard</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <title>SolarBot 2.5m — Sign In</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --bg-glow-1: rgba(2, 132, 199, 0.10);
-      --bg-glow-2: rgba(22, 163, 74, 0.06);
-      --surface: #111827;
-      --surface-header: rgba(17, 24, 39, 0.92);
-      --surface-2: #172033;
-      --track-bg: #131d31;
-      --border: #24324b;
-      --text: #f1f5f9;
-      --log-text: #cbd5e1;
-      --muted: #94a3b8;
-      --hint: #64748b;
-      --accent: #38bdf8;
-      --blue: #0284c7;
-      --purple: #7c3aed;
-      --green: #16a34a;
-      --green-soft: rgba(22, 163, 74, 0.16);
-      --green-text: #86efac;
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --amber-text: #fde68a;
-      --red: #dc2626;
-      --red-soft: rgba(220, 38, 38, 0.16);
-      --red-text: #fca5a5;
-      --blue-soft: rgba(56, 189, 248, 0.14);
-      --blue-text: #7dd3fc;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-      --radius: 14px;
-    }
-
-    [data-theme="light"] {
       --bg: #f1f5f9;
-      --bg-glow-1: rgba(2, 132, 199, 0.08);
-      --bg-glow-2: rgba(22, 163, 74, 0.05);
       --surface: #ffffff;
-      --surface-header: rgba(255, 255, 255, 0.94);
-      --surface-2: #e2e8f0;
-      --track-bg: #e2e8f0;
       --border: #cbd5e1;
       --text: #0f172a;
-      --log-text: #1e293b;
       --muted: #475569;
-      --hint: #64748b;
       --accent: #0284c7;
-      --green-soft: rgba(22, 163, 74, 0.12);
-      --green-text: #15803d;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --amber-text: #b45309;
-      --red-soft: rgba(220, 38, 38, 0.12);
-      --red-text: #b91c1c;
-      --blue-soft: rgba(2, 132, 199, 0.12);
-      --blue-text: #0369a1;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+      --blue: #0284c7;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+      --radius: 16px;
     }
-
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at top right, var(--bg-glow-1), transparent 34%),
-        radial-gradient(circle at top left, var(--bg-glow-2), transparent 28%),
+        radial-gradient(circle at top right, rgba(2,132,199,0.12), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(22,163,74,0.08), transparent 36%),
         var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      transition: background 0.2s ease, color 0.2s ease;
     }
-
-    .app {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 20px 24px 28px;
-    }
-
-    /* Top Header */
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 20px;
-      background: var(--surface-header);
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      margin-bottom: 16px;
-      backdrop-filter: blur(8px);
-      flex-wrap: wrap;
+      padding: 28px;
       box-shadow: var(--shadow);
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
     .logo-frame {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 6px 12px;
-      height: 48px;
+      padding: 6px 10px;
+      height: 44px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
     }
-    .logo-frame img {
-      height: 100%;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .brand-divider {
-      width: 1px;
-      height: 34px;
-      background: var(--border);
-    }
-    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
-    .pill.ok {
-      background: var(--green-soft);
-      border-color: rgba(22, 163, 74, 0.45);
-      color: var(--green-text);
-    }
-    .pill.ok .dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .pill.err {
-      background: var(--red-soft);
-      border-color: rgba(220, 38, 38, 0.45);
-      color: var(--red-text);
-    }
-    .pill.err .dot { background: var(--red); }
-
-    .theme-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .theme-btn:hover { border-color: var(--accent); }
-
-    /* Cards & Controls */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      box-shadow: var(--shadow);
-    }
-    .card-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 0 0 14px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .card-title span.sub { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
-
-    .broker-bar {
-      display: grid;
-      grid-template-columns: 2.2fr 1.1fr 1.1fr auto auto;
-      gap: 10px;
-      align-items: end;
-      margin-bottom: 16px;
-    }
-    .field label {
+    .logo-frame img { height: 100%; width: auto; object-fit: contain; }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .field { margin-bottom: 14px; }
+    label {
       display: block;
       font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
     }
-    input[type="text"],
-    input[type="password"],
-    input[type="number"],
-    input[type="date"] {
+    input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input:focus { border-color: var(--accent); }
-
-    button {
-      padding: 10px 14px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
-      background: var(--blue);
-      transition: transform 0.06s, filter 0.15s, background 0.15s;
-      user-select: none;
-      touch-action: none;
-    }
-    button:hover { filter: brightness(1.09); }
-    button:active { transform: translateY(1px); }
-    button.go { background: var(--green); }
-    button.rev { background: var(--purple); }
-    button.stop { background: var(--red); }
-    button.muted {
-      background: var(--surface-2);
-      border-color: var(--border);
-      color: var(--text);
-    }
-
-    /* Hero Status + Directional Rail Tracker */
-    .hero {
-      margin-bottom: 16px;
-      display: grid;
-      grid-template-columns: 1.15fr 1.25fr;
-      gap: 20px;
-      align-items: center;
-    }
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      background: var(--surface-2);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      margin-bottom: 8px;
-    }
-    .status-main { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-    .status-sub { margin-top: 6px; font-size: 13px; color: var(--muted); }
-    .hero.state-dock { border-color: rgba(22, 163, 74, 0.55); }
-    .hero.state-dock .status-badge { background: var(--green-soft); color: var(--green-text); border-color: rgba(22, 163, 74, 0.45); }
-    .hero.state-end { border-color: rgba(245, 158, 11, 0.55); }
-    .hero.state-end .status-badge { background: var(--amber-soft); color: var(--amber-text); border-color: rgba(245, 158, 11, 0.45); }
-    .hero.state-active { border-color: rgba(56, 189, 248, 0.55); }
-    .hero.state-active .status-badge { background: var(--blue-soft); color: var(--blue-text); border-color: rgba(56, 189, 248, 0.45); }
-
-    .rail-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-    .rail-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .rail-labels {
-      display: flex;
-      gap: 14px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .dir-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .dir-pill.fwd {
-      background: var(--blue-soft);
-      border-color: rgba(56, 189, 248, 0.5);
-      color: var(--blue-text);
-    }
-    .dir-pill.rev {
-      background: rgba(168, 85, 247, 0.16);
-      border-color: rgba(168, 85, 247, 0.5);
-      color: #a855f7;
-    }
-    .dir-pill.dock {
-      background: var(--green-soft);
-      border-color: rgba(22, 163, 74, 0.5);
-      color: var(--green-text);
-    }
-    .dir-pill.end {
-      background: var(--amber-soft);
-      border-color: rgba(245, 158, 11, 0.5);
-      color: var(--amber-text);
-    }
-
-    .rail-track {
-      position: relative;
-      height: 28px;
-      border-radius: 999px;
-      background: var(--track-bg);
-      border: 1px solid var(--border);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-    }
-    .rail-progress {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 50%;
-      background: linear-gradient(90deg, rgba(2, 132, 199, 0.25), rgba(56, 189, 248, 0.42));
-      transition: width 0.45s ease, background 0.25s ease;
-    }
-    .rail-chevrons {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      display: flex;
-      justify-content: space-evenly;
-      align-items: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 6px;
-      color: rgba(100, 116, 139, 0.35);
-      pointer-events: none;
-      user-select: none;
-    }
-    .rail-chevrons.fwd { color: rgba(56, 189, 248, 0.9); animation: chevFwd 1s linear infinite; }
-    .rail-chevrons.rev { color: rgba(168, 85, 247, 0.9); animation: chevRev 1s linear infinite; }
-    @keyframes chevFwd { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
-    @keyframes chevRev { from { transform: translateX(10px); } to { transform: translateX(-10px); } }
-
-    .rail-bot {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: #38bdf8;
-      color: #06131f;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-      border: 2px solid var(--surface);
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
-      transition: left 0.45s ease, background 0.25s ease, color 0.25s ease;
-    }
-    .rail-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      font-size: 11px;
-      color: var(--muted);
-      flex-wrap: wrap;
-    }
-    .rail-dir-note {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-    }
-    .kpi .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-    .kpi .v { margin-top: 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .kpi .hint { margin-top: 3px; font-size: 11px; color: var(--hint); }
-    .kpi.hit {
-      border-color: rgba(245, 158, 11, 0.55);
-      background: linear-gradient(180deg, var(--amber-soft), var(--surface));
-    }
-    .kpi.hit .v { color: var(--amber-text); }
-    .kpi.ok .v { color: var(--green-text); }
-
-    /* Workspace */
-    .workspace { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
-    .stack { display: flex; flex-direction: column; gap: 16px; }
-    .slider-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
-    .mono-accent { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .estop-btn {
-      width: 100%;
-      margin-top: 14px;
-      padding: 13px 16px;
-      font-size: 14px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.28);
-    }
-    .driver-list { display: flex; flex-direction: column; gap: 12px; }
-    .driver-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .driver-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .driver-name { font-size: 14px; font-weight: 700; }
-    .driver-pins { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .action-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
-    .sched-row { display: grid; grid-template-columns: 82px auto 82px 1fr 1fr; gap: 8px; align-items: center; }
-    .sched-sep { font-weight: 800; font-size: 18px; color: var(--muted); }
-    .log {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      height: 290px;
-      overflow: auto;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      padding: 11px 12px;
       border-radius: 10px;
-      padding: 12px;
-      color: var(--log-text);
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
     }
-
-    @media (max-width: 1120px) {
-      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
-      .workspace, .hero { grid-template-columns: 1fr; }
-      .broker-bar { grid-template-columns: 1fr 1fr; }
+    input:focus { border-color: var(--accent); background: #fff; }
+    .btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    @media (max-width: 640px) {
-      .app { padding: 12px; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .rep-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
-      .broker-bar, .action-row { grid-template-columns: 1fr; }
-      .sched-row { grid-template-columns: 1fr auto 1fr; }
-      .sched-row button { grid-column: span 3; }
-      .brand-divider { display: none; }
+    .btn:hover { filter: brightness(1.08); }
+    .err {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #b91c1c;
+      background: rgba(220,38,38,0.08);
+      border: 1px solid rgba(220,38,38,0.25);
+      padding: 9px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .note {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo-frame">
-          <img src="./bhaumya-logo.png" alt="Bhaumya — Farming Made Easy" onerror="this.closest('.logo-frame').style.display='none'">
-        </div>
-        <div class="brand-divider"></div>
-        <div>
-          <h1>Cleaning Robot Dashboard</h1>
-          <p>ESP32-S3-N16R8 &bull; EMQX Serverless TLS/WSS &bull; Device: <strong>solarbot-25m-01</strong></p>
-        </div>
+  <form class="login-card" onsubmit="handleLogin(event)">
+    <div class="brand">
+      <div class="logo-frame">
+        <img src="./bhaumya-logo.png" alt="Bhaumya" onerror="this.closest('.logo-frame').style.display='none'">
       </div>
-      <div class="topbar-right">
-        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" type="button" title="Toggle Light / Dark theme">🌙 Dark</button>
-        <span class="pill" id="schedBadge">Schedule: OFF</span>
-        <span class="pill err" id="espPill" title="ESP32-S3 telemetry presence"><span class="dot"></span>ESP32: Offline</span>
-        <span class="pill" id="st"><span class="dot"></span>Disconnected</span>
-      </div>
-    </header>
-
-    <section class="card broker-bar">
-      <div class="field">
-        <label for="url">EMQX WebSocket URL</label>
-        <input id="url" type="text" value="wss://bff02f2f.ala.asia-southeast1.emqxsl.com:8084/mqtt" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="user">Username</label>
-        <input id="user" type="text" value="Solarbot_Test" autocomplete="username">
-      </div>
-      <div class="field">
-        <label for="pass">Password</label>
-        <input id="pass" type="password" value="Pass@123" autocomplete="current-password">
-      </div>
-      <button onclick="connectMqtt()">Connect</button>
-      <button class="muted" onclick="disconnectMqtt()">Disconnect</button>
-    </section>
-
-    <section class="card hero" id="heroCard">
       <div>
-        <div class="status-badge" id="phaseBadge">PHASE: IDLE</div>
-        <div class="status-main" id="posMain">WAITING FOR TELEMETRY</div>
-        <div class="status-sub" id="posSub">Connect to the broker to monitor rail position, limits, and active PWM channels.</div>
+        <h1>SolarBot 2.5m</h1>
+        <p class="sub">Cloud Control &amp; Analytics Portal</p>
       </div>
-      <div class="rail-box">
-        <div class="rail-top">
-          <div class="rail-labels">
-            <span>DOCK STATION (IO5)</span>
-            <span>2.5 m RAIL</span>
-            <span>FAR END (IO4)</span>
-          </div>
-          <span class="dir-pill" id="dirPill">[ STANDBY ]</span>
-        </div>
-        <div class="rail-track">
-          <div class="rail-progress" id="railProgress"></div>
-          <div class="rail-chevrons" id="railChevrons">&gt; &gt; &gt; &gt; &gt; &gt; &gt;</div>
-          <div class="rail-bot" id="railBot"><span id="railArrow">•</span><span id="railTag">IDLE</span></div>
-        </div>
-        <div class="rail-meta">
-          <span id="railStateLine">Drive: 0 PWM &bull; IO5: -- &bull; IO4: --</span>
-          <span class="rail-dir-note" id="railDirNote">AWAITING TELEMETRY</span>
-        </div>
-      </div>
-    </section>
+    </div>
 
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="k">Supply Voltage</div>
-        <div class="v" id="v">-- V</div>
-        <div class="hint">Sensor IO1 (ADC1)</div>
-      </div>
-      <div class="kpi">
-        <div class="k">Temperature</div>
-        <div class="v" id="t">-- °C</div>
-        <div class="hint">DS18B20 IO6</div>
-      </div>
-      <div class="kpi" id="dockCard">
-        <div class="k">Dock Limit</div>
-        <div class="v" id="dock">--</div>
-        <div class="hint">NC Switch IO5</div>
-      </div>
-      <div class="kpi" id="endCard">
-        <div class="k">End Limit</div>
-        <div class="v" id="end">--</div>
-        <div class="hint">NC Switch IO4</div>
-      </div>
-      <div class="kpi">
-        <div class="k">Completed Cycles</div>
-        <div class="v" id="cycles">0</div>
-        <div class="hint">Stored in NVS</div>
-      </div>
-      <div class="kpi">
-        <div class="k">Active PWM</div>
-        <div class="v" id="pwm">0 / 0 / 0</div>
-        <div class="hint">Drive / Aux / Spare</div>
-      </div>
-    </section>
+    <div class="field">
+      <label for="url">EMQX WebSocket URL</label>
+      <input id="url" type="text" value="wss://bff02f2f.ala.asia-southeast1.emqxsl.com:8084/mqtt" required>
+    </div>
+    <div class="field">
+      <label for="user">Username</label>
+      <input id="user" type="text" placeholder="Enter username" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="pass">Password</label>
+      <input id="pass" type="password" placeholder="Enter password" autocomplete="current-password" required>
+    </div>
 
-    <main class="workspace">
-      <div class="stack">
-        <section class="card">
-          <div class="card-title">
-            <span>Manual Motor Bench Control</span>
-            <span class="sub">Direct channel commands via MQTT</span>
-          </div>
-
-          <div class="slider-row">
-            <span>Test PWM Duty Cycle</span>
-            <span class="mono-accent"><span id="dutyVal">160</span> / 255</span>
-          </div>
-          <input id="duty" type="range" min="0" max="255" value="160" oninput="dutyVal.textContent = this.value">
-          <div class="slider-labels">
-            <span>0 (Off)</span>
-            <span>128 (50%)</span>
-            <span>255 (Max)</span>
-          </div>
-
-          <button class="stop estop-btn" onclick="stopBot()">Emergency Stop All Channels</button>
-
-          <div class="driver-list" style="margin-top:16px">
-            <div class="driver-item">
-              <div class="driver-hdr">
-                <div>
-                  <div class="driver-name">BTS7960 #2 — Dual Drive Motors</div>
-                  <div class="driver-pins">Pins: IO17 (RPWM) / IO18 (LPWM) / IO8 (EN)</div>
-                </div>
-                <span class="mono-accent" id="drvLive">0</span>
-              </div>
-              <div class="btn-row">
-                <button onclick="runDriver('drive', 1)">FWD</button>
-                <button class="muted" onclick="runDriver('drive', 0)">STOP</button>
-                <button class="rev" onclick="runDriver('drive', -1)">REV</button>
-              </div>
-            </div>
-
-            <div class="driver-item">
-              <div class="driver-hdr">
-                <div>
-                  <div class="driver-name">BTS7960 #1 — Aux / Brush Motor</div>
-                  <div class="driver-pins">Pins: IO7 (RPWM) / IO15 (LPWM) / IO16 (EN)</div>
-                </div>
-                <span class="mono-accent" id="auxLive">0</span>
-              </div>
-              <div class="btn-row">
-                <button onclick="runDriver('aux', 1)">FWD</button>
-                <button class="muted" onclick="runDriver('aux', 0)">STOP</button>
-                <button class="rev" onclick="runDriver('aux', -1)">REV</button>
-              </div>
-            </div>
-
-            <div class="driver-item">
-              <div class="driver-hdr">
-                <div>
-                  <div class="driver-name">BTS7960 #3 — Spare Channel</div>
-                  <div class="driver-pins">Pins: IO10 (RPWM) / IO11 (LPWM) / IO12 (EN)</div>
-                </div>
-                <span class="mono-accent" id="spareLive">0</span>
-              </div>
-              <div class="btn-row">
-                <button onclick="runDriver('spare', 1)">FWD</button>
-                <button class="muted" onclick="runDriver('spare', 0)">STOP</button>
-                <button class="rev" onclick="runDriver('spare', -1)">REV</button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="stack">
-        <section class="card">
-          <div class="card-title">
-            <span>Automated Cleaning Cycle</span>
-            <span class="sub">One-click IO4 return latched</span>
-          </div>
-          <div class="action-row">
-            <button class="go" onclick="startAuto()">Start Auto Cycle (Dock → End → Dock)</button>
-            <button class="muted" onclick="resetCount()">Reset Cycle Count</button>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-title">
-            <span>Daily Schedule (IST)</span>
-            <span class="sub" id="schedSt">OFF</span>
-          </div>
-          <div class="sched-row">
-            <input id="hr" type="number" min="0" max="23" value="7" aria-label="Hour">
-            <span class="sched-sep">:</span>
-            <input id="mn" type="number" min="0" max="59" value="0" aria-label="Minute">
-            <button onclick="saveSched(true)">Enable</button>
-            <button class="muted" onclick="saveSched(false)">Disable</button>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-title">
-            <span>History &amp; Event Console</span>
-            <button class="muted" style="padding:4px 10px;font-size:11px" onclick="el('log').textContent=''">Clear</button>
-          </div>
-          <div id="log" class="log"></div>
-        </section>
-      </div>
-    </main>
-
-    <!-- Cleaning Reports & Analytics -->
-    <section class="card" style="margin-top:16px">
-      <div class="card-title">
-        <span>Cleaning Reports &amp; Analytics</span>
-        <span class="sub" id="repStatus">Loaded from Google Sheets</span>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
-        <button class="muted" id="btnToday" onclick="setReportRange('today')">Today</button>
-        <button class="muted" id="btnWeek" onclick="setReportRange('week')">Last 7 Days</button>
-        <button class="muted" id="btnYear" onclick="setReportRange('year')">This Year</button>
-        <input id="repDate" type="date" style="width:auto;padding:8px 10px" onchange="setReportRange('date')" aria-label="Specific date">
-        <button onclick="loadReportData()">Refresh</button>
-      </div>
-
-      <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
-        <div class="kpi"><div class="k">Completed Cycles</div><div class="v" id="repCycles">0</div><div class="hint" id="repRangeLbl">Today</div></div>
-        <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- s</div><div class="hint">Sum of completed runs</div></div>
-        <div class="kpi"><div class="k">Min Voltage</div><div class="v" id="repMinV">-- V</div><div class="hint">Lowest recorded</div></div>
-        <div class="kpi"><div class="k">Peak Temp (Day)</div><div class="v" id="repMaxT">-- °C</div><div class="hint" id="repSunHint">Daylight 06–19h IST</div></div>
-      </div>
-
-      <div style="overflow:auto;max-height:260px;border:1px solid var(--border);border-radius:10px">
-        <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left">
-          <thead style="position:sticky;top:0;background:var(--surface-2);color:var(--muted)">
-            <tr>
-              <th style="padding:8px 10px">Date (IST)</th>
-              <th style="padding:8px 10px">Time (IST)</th>
-              <th style="padding:8px 10px">Reason</th>
-              <th style="padding:8px 10px">Cycles</th>
-              <th style="padding:8px 10px">Duration (s)</th>
-              <th style="padding:8px 10px">Min V</th>
-              <th style="padding:8px 10px">Max °C</th>
-            </tr>
-          </thead>
-          <tbody id="repBody">
-            <tr><td colspan="7" style="padding:12px;color:var(--muted)">Click Refresh to load report data.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+    <button class="btn" type="submit">Sign In to Dashboard</button>
+    <div class="err" id="errBox"></div>
+    <div class="note">Device: <strong>solarbot-25m-01</strong> &bull; Credentials stay in your browser session only.</div>
+  </form>
 
   <script>
-    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwLMRldbtJFXCAG-LhmM4esey3K2bLQ0vNZEWVdX_3sl9s3P9L4s1iT3RBm58nf8Ioo/exec";
-    let reportRows = [];
-    let reportRange = "today";
-
-    let client = null;
-    let lastEspTelemMs = 0;
-    let espExplicitOffline = false;
-    const base = "solarbot/solarbot-25m-01";
-    const el = id => document.getElementById(id);
-    const log = msg => {
-      const ts = new Date().toLocaleTimeString();
-      el("log").textContent = `[${ts}] ${msg}\n` + el("log").textContent;
-    };
-
-    function applyTheme(theme) {
-      const isLight = theme === "light";
-      document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
-      el("themeBtn").textContent = isLight ? "🌙 Dark" : "☀️ Light";
-      localStorage.setItem("solarbot-theme", isLight ? "light" : "dark");
+    // If already signed in during this browser tab session, jump straight to control
+    if (sessionStorage.getItem("sb_auth") === "1") {
+      window.location.href = "./control.html";
     }
 
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-      applyTheme(current === "light" ? "dark" : "light");
-    }
+    function handleLogin(e) {
+      e.preventDefault();
+      const url = document.getElementById("url").value.trim();
+      const user = document.getElementById("user").value.trim();
+      const pass = document.getElementById("pass").value;
 
-    function setStatus(connected) {
-      const st = el("st");
-      st.innerHTML = `<span class="dot"></span>${connected ? "Connected" : "Disconnected"}`;
-      st.className = connected ? "pill ok" : "pill";
-      refreshEspPresence();
-    }
-
-    function setEspStatus(state, label) {
-      const p = el("espPill");
-      p.className = `pill ${state}`;
-      p.innerHTML = `<span class="dot"></span>${label}`;
-    }
-
-    function refreshEspPresence() {
-      if (!client || !client.connected || espExplicitOffline || lastEspTelemMs === 0) {
-        setEspStatus("err", "ESP32: Offline");
+      if (!url.startsWith("wss://") && !url.startsWith("ws://")) {
+        const box = document.getElementById("errBox");
+        box.textContent = "Please enter a valid wss:// or ws:// broker URL.";
+        box.style.display = "block";
         return;
       }
-      const ageS = Math.floor((Date.now() - lastEspTelemMs) / 1000);
-      if (ageS <= 90) {
-        setEspStatus("ok", "ESP32: Online");
-      } else {
-        setEspStatus("err", "ESP32: Offline");
-      }
+
+      sessionStorage.setItem("sb_url", url);
+      sessionStorage.setItem("sb_user", user);
+      sessionStorage.setItem("sb_pass", pass);
+      sessionStorage.setItem("sb_auth", "1");
+      window.location.href = "./control.html";
     }
-
-    function connectMqtt() {
-      disconnectMqtt();
-      const url = el("url").value.trim();
-      const username = el("user").value.trim();
-      const password = el("pass").value;
-
-      log(`Connecting to ${url} as solarbot-phone-01...`);
-      client = mqtt.connect(url, {
-        clientId: "solarbot-phone-01",
-        username,
-        password,
-        clean: true,
-        reconnectPeriod: 4000
-      });
-
-      client.on("connect", () => {
-        setStatus(true);
-        log("MQTT connected.");
-        client.subscribe([base + "/telemetry", base + "/history"], { qos: 1 }, err => {
-          if (err) log("Subscribe error: " + err.message);
-        });
-      });
-
-      client.on("reconnect", () => {
-        setStatus(false);
-        log("Reconnecting...");
-      });
-      client.on("offline", () => { setStatus(false); log("Offline."); });
-      client.on("error", err => log("ERROR: " + err.message));
-      client.on("close", () => setStatus(false));
-
-      client.on("message", (topic, payload) => {
-        let d;
-        try { d = JSON.parse(payload.toString()); } catch (e) { return; }
-
-        if (topic.endsWith("/telemetry")) {
-          if (d.online === false) {
-            espExplicitOffline = true;
-            refreshEspPresence();
-            log("ESP32 reported offline (LWT).");
-            return;
-          }
-          espExplicitOffline = false;
-          lastEspTelemMs = Date.now();
-          refreshEspPresence();
-
-          const hero = el("heroCard");
-          const bot = el("railBot");
-          const prog = el("railProgress");
-          const chev = el("railChevrons");
-          const pill = el("dirPill");
-          hero.className = "card hero";
-
-          const drv = Number(d.drive || 0);
-          const aux = Number(d.aux || 0);
-          const spare = Number(d.spare || 0);
-          const phase = d.phase || "IDLE";
-
-          let posLabel = "IDLE";
-          let subText = "Robot is stopped between end stations.";
-          let railPct = 50;
-          let botBg = "#64748b";
-          let botFg = "#f1f5f9";
-          let arrow = "•";
-          let tag = "IDLE";
-          let pillText = "[ STANDBY ]";
-          let pillClass = "dir-pill";
-          let chevClass = "rail-chevrons";
-          let note = "STATIONARY";
-          let progBg = "linear-gradient(90deg, rgba(100,116,139,0.2), rgba(100,116,139,0.35))";
-
-          if (drv > 0 || phase === "OUTBOUND") {
-            posLabel = "CLEANING FORWARD";
-            subText = "Moving from Dock Station (IO5) toward Far End (IO4).";
-            hero.classList.add("state-active");
-            railPct = 66;
-            botBg = "#38bdf8";
-            botFg = "#06131f";
-            arrow = "→";
-            tag = "CLEANING FORWARD";
-            pillText = "[ TRAVEL: FORWARD → ]";
-            pillClass = "dir-pill fwd";
-            chev.textContent = "› › › › › › ›";
-            chevClass = "rail-chevrons fwd";
-            note = "→ MOVING FORWARD TOWARD FAR END";
-            progBg = "linear-gradient(90deg, rgba(2,132,199,0.25), rgba(56,189,248,0.52))";
-          } else if (drv < 0 || phase === "RETURNING") {
-            posLabel = "CLEANING REVERSE";
-            subText = "Returning from Far End (IO4) back to Dock Station (IO5).";
-            hero.classList.add("state-active");
-            railPct = 34;
-            botBg = "#a855f7";
-            botFg = "#ffffff";
-            arrow = "←";
-            tag = "CLEANING REVERSE";
-            pillText = "[ ← TRAVEL: REVERSE ]";
-            pillClass = "dir-pill rev";
-            chev.textContent = "‹ ‹ ‹ ‹ ‹ ‹ ‹";
-            chevClass = "rail-chevrons rev";
-            note = "← RETURNING TOWARD DOCK STATION";
-            progBg = "linear-gradient(90deg, rgba(168,85,247,0.52), rgba(124,58,237,0.22))";
-          } else if (phase === "TURNAROUND") {
-            posLabel = "TURNAROUND";
-            subText = "Far-end click latched; reversing direction momentarily.";
-            hero.classList.add("state-active");
-            railPct = 90;
-            botBg = "#f59e0b";
-            botFg = "#0b1120";
-            arrow = "⇄";
-            tag = "TURNAROUND";
-            pillText = "[ LATCHED → REVERSE ]";
-            pillClass = "dir-pill end";
-            chev.textContent = "‹ ‹ ‹ ‹ ‹ ‹ ‹";
-            chevClass = "rail-chevrons rev";
-            note = "SWITCHING TO REVERSE RETURN";
-            progBg = "linear-gradient(90deg, rgba(245,158,11,0.2), rgba(245,158,11,0.45))";
-          } else if (aux !== 0 || spare !== 0) {
-            posLabel = "RUNNING (AUX)";
-            subText = "Auxiliary or spare channel is currently energized.";
-            hero.classList.add("state-active");
-            railPct = 50;
-            botBg = "#38bdf8";
-            botFg = "#06131f";
-            arrow = "⟳";
-            tag = "AUX ACTIVE";
-            pillText = "[ AUX RUNNING ]";
-            pillClass = "dir-pill fwd";
-            chev.textContent = "• • • • • • •";
-            note = "DRIVE IDLE • AUX ENERGIZED";
-          } else if (d.dock_open) {
-            posLabel = "AT DOCK STATION";
-            subText = "Continuous dock limit (IO5) is triggered; robot is parked at dock.";
-            hero.classList.add("state-dock");
-            railPct = 10;
-            botBg = "#22c55e";
-            botFg = "#052e16";
-            arrow = "■";
-            tag = "DOCKED";
-            pillText = "[ AT DOCK ]";
-            pillClass = "dir-pill dock";
-            chev.textContent = "• • • • • • •";
-            note = "PARKED AT DOCK STATION (IO5)";
-            progBg = "linear-gradient(90deg, rgba(22,163,74,0.45), rgba(22,163,74,0.12))";
-          } else if (d.end_open) {
-            posLabel = "AT FAR END";
-            subText = "Far-end limit (IO4) is triggered.";
-            hero.classList.add("state-end");
-            railPct = 90;
-            botBg = "#f59e0b";
-            botFg = "#0b1120";
-            arrow = "■";
-            tag = "FAR END";
-            pillText = "[ AT FAR END ]";
-            pillClass = "dir-pill end";
-            chev.textContent = "• • • • • • •";
-            note = "REACHED FAR END (IO4)";
-            progBg = "linear-gradient(90deg, rgba(245,158,11,0.15), rgba(245,158,11,0.45))";
-          } else {
-            chev.textContent = "• • • • • • •";
-          }
-
-          el("phaseBadge").textContent = `PHASE: ${phase}`;
-          el("posMain").textContent = posLabel;
-          el("posSub").textContent = subText;
-          pill.textContent = pillText;
-          pill.className = pillClass;
-          chev.className = chevClass;
-          prog.style.width = railPct + "%";
-          prog.style.background = progBg;
-          bot.style.left = railPct + "%";
-          bot.style.background = botBg;
-          bot.style.color = botFg;
-          el("railArrow").textContent = arrow;
-          el("railTag").textContent = tag;
-          el("railDirNote").textContent = note;
-
-          el("v").textContent = (d.v !== undefined ? `${d.v} V` : "-- V");
-          el("t").textContent = (d.temp_c !== undefined && d.temp_c > -100 ? `${d.temp_c} °C` : "-- °C");
-          el("cycles").textContent = d.cycles ?? 0;
-
-          el("dock").textContent = d.dock_open ? "HIT / OPEN" : "OK / CLOSED";
-          el("dockCard").className = "kpi " + (d.dock_open ? "hit" : "ok");
-
-          el("end").textContent = d.end_open ? "HIT / OPEN" : "OK / CLOSED";
-          el("endCard").className = "kpi " + (d.end_open ? "hit" : "ok");
-
-          el("railStateLine").textContent =
-            `Drive: ${drv} PWM • IO5: ${d.dock_open ? "HIT" : "OK"} • IO4: ${d.end_open ? "HIT" : "OK"}`;
-
-          el("pwm").textContent = `${drv} / ${aux} / ${spare}`;
-          el("drvLive").textContent = drv;
-          el("auxLive").textContent = aux;
-          el("spareLive").textContent = spare;
-
-          const schedText = d.sched_enabled ? `ON (${d.sched_time})` : "OFF";
-          el("schedSt").textContent = schedText;
-          el("schedBadge").textContent = `Schedule: ${schedText}`;
-        } else if (topic.endsWith("/history")) {
-          log("HISTORY: " + JSON.stringify(d));
-        }
-      });
-    }
-
-    function disconnectMqtt() {
-      if (client) {
-        client.removeAllListeners();
-        client.end(true);
-        client = null;
-      }
-      setStatus(false);
-    }
-
-    function publishCmd(obj) {
-      if (!client || !client.connected) { log("Not connected to broker."); return; }
-      client.publish(base + "/cmd", JSON.stringify(obj), { qos: 1 });
-    }
-
-    function runDriver(ch, dir) {
-      const duty = dir === 0 ? 0 : Math.max(0, Math.min(255, +el("duty").value || 0));
-      const speed = dir * duty;
-      publishCmd({ ch, speed, ms: dir === 0 ? 0 : 12000 });
-      log(`${ch} -> ${speed}`);
-    }
-
-    function startAuto() { publishCmd({ action: "auto_cycle" }); log("Sent auto_cycle."); }
-    function stopBot() { publishCmd({ action: "stop" }); log("Sent EMERGENCY STOP ALL."); }
-    function resetCount() { publishCmd({ action: "reset_count" }); log("Sent reset_count."); }
-
-    function saveSched(enabled) {
-      if (!client || !client.connected) { log("Not connected to broker."); return; }
-      const hour = Math.max(0, Math.min(23, +el("hr").value || 0));
-      const minute = Math.max(0, Math.min(59, +el("mn").value || 0));
-      client.publish(base + "/schedule", JSON.stringify({ enabled, hour, minute }), { qos: 1 });
-      log(`Schedule ${enabled ? "enabled" : "disabled"} for ${hour}:${String(minute).padStart(2, "0")} IST.`);
-    }
-
-    function getIstDateStr(d = new Date()) {
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
-      }).format(d);
-    }
-
-    function parseHourIst(timeStr) {
-      const m = String(timeStr || "").trim().match(/^(\d{1,2}):/);
-      return m ? Number(m[1]) : -1;
-    }
-
-    function fetchRowsViaJsonp(url) {
-      return new Promise((resolve, reject) => {
-        const cbName = "__solarbotCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
-        const script = document.createElement("script");
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error("JSONP timeout"));
-        }, 12000);
-
-        function cleanup() {
-          clearTimeout(timer);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error("JSONP script load failed"));
-        };
-
-        const sep = url.includes("?") ? "&" : "?";
-        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
-        document.body.appendChild(script);
-      });
-    }
-
-    async function loadReportData() {
-      el("repStatus").textContent = "Loading...";
-      try {
-        let data;
-        try {
-          const sep = SHEET_API_URL.includes("?") ? "&" : "?";
-          const res = await fetch(`${SHEET_API_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          data = await res.json();
-        } catch {
-          data = await fetchRowsViaJsonp(SHEET_API_URL);
-        }
-        reportRows = Array.isArray(data.rows) ? data.rows : [];
-        el("repStatus").textContent = `Updated ${new Date().toLocaleTimeString()} (${reportRows.length} rows)`;
-        renderReport();
-      } catch (err) {
-        el("repStatus").textContent = "Load failed: " + err.message;
-      }
-    }
-
-    function setReportRange(range) {
-      reportRange = range;
-      ["btnToday", "btnWeek", "btnYear"].forEach(id => el(id).style.borderColor = "var(--border)");
-      if (range === "today") el("btnToday").style.borderColor = "var(--accent)";
-      if (range === "week") el("btnWeek").style.borderColor = "var(--accent)";
-      if (range === "year") el("btnYear").style.borderColor = "var(--accent)";
-      renderReport();
-    }
-
-    function renderReport() {
-      const todayStr = getIstDateStr();
-      const weekAgo = new Date(Date.now() - 6 * 86400000);
-      const weekStr = getIstDateStr(weekAgo);
-      const yearPrefix = todayStr.slice(0, 4);
-      const pickDate = el("repDate").value;
-
-      const filtered = reportRows.filter(r => {
-        const d = String(r.Date_IST || "").slice(0, 10);
-        if (!d) return false;
-        if (reportRange === "today") return d === todayStr;
-        if (reportRange === "week") return d >= weekStr && d <= todayStr;
-        if (reportRange === "year") return d.startsWith(yearPrefix);
-        if (reportRange === "date") return pickDate ? d === pickDate : true;
-        return true;
-      });
-
-      const lblMap = { today: `Today (${todayStr})`, week: "Last 7 Days", year: `Year ${yearPrefix}`, date: pickDate || "All Dates" };
-      el("repRangeLbl").textContent = lblMap[reportRange] || "";
-
-      const completed = filtered.filter(r => String(r.Reason).toLowerCase() === "cycle_complete");
-      const durs = completed.map(r => Number(r.Duration_s)).filter(n => Number.isFinite(n) && n > 0);
-      const mins = filtered.map(r => Number(r.Min_V)).filter(n => Number.isFinite(n) && n > 0);
-
-      // 24/7 guard: exclude 0 / invalid temps, and prioritize daylight hours (06:00-18:59 IST)
-      const validTempRows = filtered
-        .map(r => ({ t: Number(r.Max_T), hr: parseHourIst(r.Time_IST) }))
-        .filter(x => Number.isFinite(x.t) && x.t > -100 && x.t !== 0);
-      const daylightTemps = validTempRows.filter(x => x.hr >= 6 && x.hr < 19).map(x => x.t);
-      const solarPool = daylightTemps.length ? daylightTemps : validTempRows.map(x => x.t);
-      const middayTemps = validTempRows.filter(x => x.hr >= 10 && x.hr < 16).map(x => x.t);
-      const sunCheckT = middayTemps.length ? Math.max(...middayTemps) : (solarPool.length ? Math.max(...solarPool) : null);
-
-      el("repCycles").textContent = completed.length;
-      el("repDur").textContent = durs.length ? durs.reduce((a, b) => a + b, 0).toFixed(1) + " s" : "-- s";
-      el("repMinV").textContent = mins.length ? Math.min(...mins).toFixed(2) + " V" : "-- V";
-      el("repMaxT").textContent = solarPool.length ? Math.max(...solarPool).toFixed(1) + " °C" : "-- °C";
-
-      if (sunCheckT === null) {
-        el("repSunHint").textContent = "No non-zero temp data";
-      } else if (sunCheckT >= 40) {
-        el("repSunHint").textContent = `Strong sun peak (${sunCheckT.toFixed(1)} °C midday)`;
-      } else if (sunCheckT >= 32) {
-        el("repSunHint").textContent = `Partial / cloudy sun (${sunCheckT.toFixed(1)} °C midday)`;
-      } else {
-        el("repSunHint").textContent = `Low sun / overcast (${sunCheckT.toFixed(1)} °C midday)`;
-      }
-
-      const tbody = el("repBody");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="padding:12px;color:var(--muted)">No records for this period.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = filtered.slice().reverse().map(r => `
-        <tr style="border-top:1px solid var(--border)">
-          <td style="padding:8px 10px">${r.Date_IST || "--"}</td>
-          <td style="padding:8px 10px">${r.Time_IST || "--"}</td>
-          <td style="padding:8px 10px">${r.Reason || "--"}</td>
-          <td style="padding:8px 10px">${r.Cycles ?? "--"}</td>
-          <td style="padding:8px 10px">${r.Duration_s ?? "--"}</td>
-          <td style="padding:8px 10px">${r.Min_V ?? "--"}</td>
-          <td style="padding:8px 10px">${r.Max_T ?? "--"}</td>
-        </tr>
-      `).join("");
-    }
-
-    setInterval(refreshEspPresence, 1000);
-
-    window.addEventListener("DOMContentLoaded", () => {
-      applyTheme(localStorage.getItem("solarbot-theme") || "light");
-      refreshEspPresence();
-      setReportRange("today");
-      loadReportData();
-      if (el("url").value.trim() && el("user").value.trim() && el("pass").value) {
-        connectMqtt();
-      }
-    });
   </script>
 </body>
 </html>
