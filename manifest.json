@@ -1,0 +1,12 @@
+{
+  "name": "SolarBot 2.5m Control",
+  "short_name": "SolarBot",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0284c7",
+  "icons": [
+    { "src": "./bhaumya-logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./bhaumya-logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
