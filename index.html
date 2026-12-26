@@ -702,7 +702,7 @@
 
       <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
         <div class="kpi"><div class="k">Completed Cycles</div><div class="v" id="repCycles">0</div><div class="hint" id="repRangeLbl">Today</div></div>
-        <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- s</div><div class="hint">Sum of completed runs</div></div>
+        <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- min</div><div class="hint">Sum of completed runs</div></div>
         <div class="kpi"><div class="k">Min Voltage</div><div class="v" id="repMinV">-- V</div><div class="hint">Lowest recorded</div></div>
         <div class="kpi"><div class="k">Peak Temp (Day)</div><div class="v" id="repMaxT">-- °C</div><div class="hint" id="repSunHint">Daylight 06–19h IST</div></div>
       </div>
@@ -1143,7 +1143,7 @@
         : (solarPool.length ? Math.max(...solarPool) : null);
 
       el("repCycles").textContent = completed.length;
-      el("repDur").textContent = durs.length ? durs.reduce((a, b) => a + b, 0).toFixed(1) + " s" : "-- s";
+      el("repDur").textContent = durs.length ? (durs.reduce((a, b) => a + b, 0) / 60).toFixed(1) + " min" : "-- min";
       el("repMinV").textContent = mins.length ? Math.min(...mins).toFixed(2) + " V" : "-- V";
       el("repMaxT").textContent = solarPool.length ? Math.max(...solarPool).toFixed(1) + " °C" : "-- °C";
 
