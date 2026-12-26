@@ -3,13 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SolarBot 2.5m — Cloud Control Center</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0284c7">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="SolarBot">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="./bhaumya-logo.png">
+  <title>Cleaning Robot Dashboard</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -208,7 +202,8 @@
     }
     input[type="text"],
     input[type="password"],
-    input[type="number"] {
+    input[type="number"],
+    input[type="date"] {
       width: 100%;
       padding: 10px 12px;
       border-radius: 9px;
@@ -477,6 +472,7 @@
     @media (max-width: 640px) {
       .app { padding: 12px; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .rep-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
       .broker-bar, .action-row { grid-template-columns: 1fr; }
       .sched-row { grid-template-columns: 1fr auto 1fr; }
       .sched-row button { grid-column: span 3; }
@@ -489,11 +485,11 @@
     <header class="topbar">
       <div class="brand">
         <div class="logo-frame">
-          <img src="bhaumya-logo.png" alt="Bhaumya — Farming Made Easy">
+          <img src="./bhaumya-logo.png" alt="Bhaumya — Farming Made Easy" onerror="this.closest('.logo-frame').style.display='none'">
         </div>
         <div class="brand-divider"></div>
         <div>
-          <h1>SolarBot 2.5m Cloud Control</h1>
+          <h1>Cleaning Robot Dashboard</h1>
           <p>ESP32-S3-N16R8 &bull; EMQX Serverless TLS/WSS &bull; Device: <strong>solarbot-25m-01</strong></p>
         </div>
       </div>
@@ -687,9 +683,56 @@
         </section>
       </div>
     </main>
+
+    <!-- Cleaning Reports & Analytics -->
+    <section class="card" style="margin-top:16px">
+      <div class="card-title">
+        <span>Cleaning Reports &amp; Analytics</span>
+        <span class="sub" id="repStatus">Loaded from Google Sheets</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+        <button class="muted" id="btnToday" onclick="setReportRange('today')">Today</button>
+        <button class="muted" id="btnWeek" onclick="setReportRange('week')">Last 7 Days</button>
+        <button class="muted" id="btnMonth" onclick="setReportRange('month')">This Month</button>
+        <button class="muted" id="btnYear" onclick="setReportRange('year')">This Year</button>
+        <input id="repDate" type="date" style="width:auto;padding:8px 10px" onchange="setReportRange('date')" aria-label="Specific date">
+        <button onclick="loadReportData()">Refresh</button>
+      </div>
+
+      <div class="kpi-grid rep-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+        <div class="kpi"><div class="k">Completed Cycles</div><div class="v" id="repCycles">0</div><div class="hint" id="repRangeLbl">Today</div></div>
+        <div class="kpi"><div class="k">Total Duration</div><div class="v" id="repDur">-- s</div><div class="hint">Sum of completed runs</div></div>
+        <div class="kpi"><div class="k">Min Voltage</div><div class="v" id="repMinV">-- V</div><div class="hint">Lowest recorded</div></div>
+        <div class="kpi"><div class="k">Peak Temp (Day)</div><div class="v" id="repMaxT">-- °C</div><div class="hint" id="repSunHint">Daylight 06–19h IST</div></div>
+      </div>
+
+      <div style="overflow:auto;max-height:260px;border:1px solid var(--border);border-radius:10px">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left">
+          <thead style="position:sticky;top:0;background:var(--surface-2);color:var(--muted)">
+            <tr>
+              <th style="padding:8px 10px">Date (IST)</th>
+              <th style="padding:8px 10px">Time (IST)</th>
+              <th style="padding:8px 10px">Reason</th>
+              <th style="padding:8px 10px">Cycles</th>
+              <th style="padding:8px 10px">Duration (s)</th>
+              <th style="padding:8px 10px">Min V</th>
+              <th style="padding:8px 10px">Max °C</th>
+            </tr>
+          </thead>
+          <tbody id="repBody">
+            <tr><td colspan="7" style="padding:12px;color:var(--muted)">Click Refresh to load report data.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script>
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwLMRldbtJFXCAG-LhmM4esey3K2bLQ0vNZEWVdX_3sl9s3P9L4s1iT3RBm58nf8Ioo/exec";
+    let reportRows = [];
+    let reportRange = "today";
+
     let client = null;
     let lastEspTelemMs = 0;
     let espExplicitOffline = false;
@@ -731,7 +774,7 @@
         return;
       }
       const ageS = Math.floor((Date.now() - lastEspTelemMs) / 1000);
-      if (ageS <= 20) {
+      if (ageS <= 90) {
         setEspStatus("ok", "ESP32: Online");
       } else {
         setEspStatus("err", "ESP32: Offline");
@@ -974,11 +1017,172 @@
       log(`Schedule ${enabled ? "enabled" : "disabled"} for ${hour}:${String(minute).padStart(2, "0")} IST.`);
     }
 
+    function getIstDateStr(d = new Date()) {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(d);
+    }
+
+    function normalizeDateStr(val) {
+      const s = String(val || "").trim();
+      let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+      m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      return "";
+    }
+
+    function parseHourIst(timeStr) {
+      const m = String(timeStr || "").trim().match(/^(\d{1,2}):/);
+      return m ? Number(m[1]) : -1;
+    }
+
+    function fetchRowsViaJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = "__solarbotCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("JSONP timeout"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("JSONP script load failed"));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function loadReportData() {
+      el("repStatus").textContent = "Loading...";
+      try {
+        let data;
+        try {
+          const sep = SHEET_API_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${SHEET_API_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        } catch {
+          data = await fetchRowsViaJsonp(SHEET_API_URL);
+        }
+        reportRows = Array.isArray(data.rows) ? data.rows : [];
+        el("repStatus").textContent = `Updated ${new Date().toLocaleTimeString()} (${reportRows.length} rows)`;
+        renderReport();
+      } catch (err) {
+        el("repStatus").textContent = "Load failed: " + err.message;
+      }
+    }
+
+    function setReportRange(range) {
+      reportRange = range;
+      ["btnToday", "btnWeek", "btnMonth", "btnYear"].forEach(id => el(id).style.borderColor = "var(--border)");
+      if (range === "today") el("btnToday").style.borderColor = "var(--accent)";
+      if (range === "week") el("btnWeek").style.borderColor = "var(--accent)";
+      if (range === "month") el("btnMonth").style.borderColor = "var(--accent)";
+      if (range === "year") el("btnYear").style.borderColor = "var(--accent)";
+      renderReport();
+    }
+
+    function renderReport() {
+      const todayStr = getIstDateStr();
+      const weekAgo = new Date(Date.now() - 6 * 86400000);
+      const weekStr = getIstDateStr(weekAgo);
+      const monthPrefix = todayStr.slice(0, 7);
+      const yearPrefix = todayStr.slice(0, 4);
+      const pickDate = el("repDate").value;
+
+      const filtered = reportRows.filter(r => {
+        const d = normalizeDateStr(r.Date_IST);
+        if (!d) return false;
+        if (reportRange === "today") return d === todayStr;
+        if (reportRange === "week") return d >= weekStr && d <= todayStr;
+        if (reportRange === "month") return d.startsWith(monthPrefix);
+        if (reportRange === "year") return d.startsWith(yearPrefix);
+        if (reportRange === "date") return pickDate ? d === pickDate : true;
+        return true;
+      });
+
+      const lblMap = {
+        today: `Today (${todayStr})`,
+        week: "Last 7 Days",
+        month: `Month ${monthPrefix}`,
+        year: `Year ${yearPrefix}`,
+        date: pickDate || "All Dates"
+      };
+      el("repRangeLbl").textContent = `${lblMap[reportRange] || ""} • ${filtered.length} rows`;
+
+      const completed = filtered.filter(r => String(r.Reason).toLowerCase() === "cycle_complete");
+      const durs = completed.map(r => Number(r.Duration_s)).filter(n => Number.isFinite(n) && n > 0);
+      const mins = filtered.map(r => Number(r.Min_V)).filter(n => Number.isFinite(n) && n > 0);
+
+      // Compute peak temp from the active filter slice, ignoring 0 / invalid rows
+      // and prioritizing daylight hours (06:00-18:59 IST) for solar-proof reporting.
+      const validTempRows = filtered
+        .map(r => ({ t: Number(r.Max_T), hr: parseHourIst(r.Time_IST) }))
+        .filter(x => Number.isFinite(x.t) && x.t > -100 && x.t !== 0);
+      const daylightTemps = validTempRows.filter(x => x.hr >= 6 && x.hr < 19).map(x => x.t);
+      const solarPool = daylightTemps.length ? daylightTemps : validTempRows.map(x => x.t);
+      const middayTemps = validTempRows.filter(x => x.hr >= 10 && x.hr < 16).map(x => x.t);
+      const sunCheckT = middayTemps.length
+        ? Math.max(...middayTemps)
+        : (solarPool.length ? Math.max(...solarPool) : null);
+
+      el("repCycles").textContent = completed.length;
+      el("repDur").textContent = durs.length ? durs.reduce((a, b) => a + b, 0).toFixed(1) + " s" : "-- s";
+      el("repMinV").textContent = mins.length ? Math.min(...mins).toFixed(2) + " V" : "-- V";
+      el("repMaxT").textContent = solarPool.length ? Math.max(...solarPool).toFixed(1) + " °C" : "-- °C";
+
+      const scopeNote = daylightTemps.length ? "daylight" : "all logs";
+      if (sunCheckT === null) {
+        el("repSunHint").textContent = `No non-zero temp (${lblMap[reportRange]})`;
+      } else if (sunCheckT >= 40) {
+        el("repSunHint").textContent = `Strong sun peak (${sunCheckT.toFixed(1)} °C ${scopeNote})`;
+      } else if (sunCheckT >= 32) {
+        el("repSunHint").textContent = `Partial / cloudy sun (${sunCheckT.toFixed(1)} °C ${scopeNote})`;
+      } else {
+        el("repSunHint").textContent = `Low sun / overcast (${sunCheckT.toFixed(1)} °C ${scopeNote})`;
+      }
+
+      const tbody = el("repBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="padding:12px;color:var(--muted)">No records for this period.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.slice().reverse().map(r => `
+        <tr style="border-top:1px solid var(--border)">
+          <td style="padding:8px 10px">${normalizeDateStr(r.Date_IST) || r.Date_IST || "--"}</td>
+          <td style="padding:8px 10px">${r.Time_IST || "--"}</td>
+          <td style="padding:8px 10px">${r.Reason || "--"}</td>
+          <td style="padding:8px 10px">${r.Cycles ?? "--"}</td>
+          <td style="padding:8px 10px">${r.Duration_s ?? "--"}</td>
+          <td style="padding:8px 10px">${r.Min_V ?? "--"}</td>
+          <td style="padding:8px 10px">${r.Max_T ?? "--"}</td>
+        </tr>
+      `).join("");
+    }
+
     setInterval(refreshEspPresence, 1000);
 
     window.addEventListener("DOMContentLoaded", () => {
       applyTheme(localStorage.getItem("solarbot-theme") || "light");
       refreshEspPresence();
+      setReportRange("today");
+      loadReportData();
       if (el("url").value.trim() && el("user").value.trim() && el("pass").value) {
         connectMqtt();
       }
